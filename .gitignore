@@ -11,3 +11,5 @@ coverage
 *.tsbuildinfo
 .vercel
 .vercel-config
+.env*
+!.env.example

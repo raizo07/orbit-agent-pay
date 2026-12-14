@@ -11,3 +11,6 @@ node_modules/
 *.log
 coverage/
 *.tsbuildinfo
+.vercel/
+.vercel-config/
+.env*
