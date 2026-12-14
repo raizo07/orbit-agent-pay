@@ -8,15 +8,15 @@ import { paymentMiddleware } from "@x402/express";
 import { ExactStellarScheme as ExactStellarServerScheme } from "@x402/stellar/exact/server";
 import { Mppx, Store as MppStore } from "mppx/server";
 import { stellar as stellarServer } from "@stellar/mpp/charge/server";
-import type { AppConfig } from "../core/config";
-import { getSetupState } from "../core/config";
-import { ASSETS, findAssetByCode } from "../core/assets";
-import { OrbitStore } from "../core/store";
-import { payWithPolicy } from "../core/payments";
-import { decimalToAtomic, formatAtomic, sumAtomic } from "../core/units";
-import { hostOfUrl } from "../core/policy";
-import type { AgentBalances, EndpointCatalogItem, PaymentRecord, Policy } from "../core/types";
-import { CATALOG, endpointById, endpointUrl, expectedFor, marketPulse, routeQuote, treasuryBrief } from "./endpoints";
+import type { AppConfig } from "../core/config.js";
+import { getSetupState } from "../core/config.js";
+import { ASSETS, findAssetByCode } from "../core/assets.js";
+import { OrbitStore } from "../core/store.js";
+import { payWithPolicy } from "../core/payments.js";
+import { decimalToAtomic, formatAtomic, sumAtomic } from "../core/units.js";
+import { hostOfUrl } from "../core/policy.js";
+import type { AgentBalances, EndpointCatalogItem, PaymentRecord, Policy } from "../core/types.js";
+import { CATALOG, endpointById, endpointUrl, expectedFor, marketPulse, routeQuote, treasuryBrief } from "./endpoints.js";
 
 type StateDependencies = {
   config: AppConfig;
@@ -329,12 +329,12 @@ export async function createApp(config: AppConfig, store: OrbitStore): Promise<e
     if (!item) return res.status(404).json({ ok: false, error: "Unknown endpoint." });
     try {
       const url = endpointUrl(config, item);
-      const { preflightPayment } = await import("../core/payments");
+      const { preflightPayment } = await import("../core/payments.js");
       const preflight = await preflightPayment(url, { method: item.method, headers: { Accept: "application/json" } }, config);
       if (preflight.kind !== "challenge") {
         return res.json({ ok: false, release: preflight.kind, message: preflight.kind === "unsupported" ? preflight.message : "Endpoint answered without a payment challenge." });
       }
-      const { evaluatePayment } = await import("../core/policy");
+      const { evaluatePayment } = await import("../core/policy.js");
       const decision = evaluatePayment(store.policy, preflight.challenge, {
         spentToday: store.spentToday(),
         expected: expectedFor(config, item),

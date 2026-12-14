@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { Keypair, Networks } from "@stellar/stellar-sdk";
 import dotenv from "dotenv";
-import type { NetworkId, NetworkName, SetupState } from "./types";
-import { NETWORK_IDS } from "./assets";
+import type { NetworkId, NetworkName, SetupState } from "./types.js";
+import { NETWORK_IDS } from "./assets.js";
 
 let envLoaded = false;
 

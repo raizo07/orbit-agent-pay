@@ -9,9 +9,9 @@
  */
 import type { IncomingMessage } from "node:http";
 import type { Express } from "express";
-import { getConfig } from "../src/core/config";
-import { OrbitStore } from "../src/core/store";
-import { createApp } from "../src/server/app";
+import { getConfig } from "../src/core/config.js";
+import { OrbitStore } from "../src/core/store.js";
+import { createApp } from "../src/server/app.js";
 
 let bootPromise: Promise<Express> | undefined;
 

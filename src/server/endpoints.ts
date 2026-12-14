@@ -1,8 +1,8 @@
 import { Asset, Horizon } from "@stellar/stellar-sdk";
-import type { AppConfig } from "../core/config";
-import { findAssetByCode } from "../core/assets";
-import type { EndpointCatalogItem } from "../core/types";
-import { decimalToAtomic, formatAtomic } from "../core/units";
+import type { AppConfig } from "../core/config.js";
+import { findAssetByCode } from "../core/assets.js";
+import type { EndpointCatalogItem } from "../core/types.js";
+import { decimalToAtomic, formatAtomic } from "../core/units.js";
 
 export const CATALOG: EndpointCatalogItem[] = [
   {

@@ -7,10 +7,10 @@ import { x402Client, x402HTTPClient } from "@x402/fetch";
 import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme as ExactStellarClientScheme } from "@x402/stellar/exact/client";
 import type { PaymentRequired, PaymentRequirements } from "@x402/core/types";
-import type { AppConfig } from "./config";
-import { assetFromContract, findAsset } from "./assets";
-import { formatFixed } from "./units";
-import { hostOfUrl } from "./policy";
+import type { AppConfig } from "./config.js";
+import { assetFromContract, findAsset } from "./assets.js";
+import { formatFixed } from "./units.js";
+import { hostOfUrl } from "./policy.js";
 import type {
   EngineStep,
   NetworkId,
@@ -18,9 +18,9 @@ import type {
   PaymentReceipt,
   Policy,
   PolicyDecision,
-} from "./types";
-import type { ExpectedTerms } from "./policy";
-import { evaluatePayment } from "./policy";
+} from "./types.js";
+import type { ExpectedTerms } from "./policy.js";
+import { evaluatePayment } from "./policy.js";
 
 export type RequestInitLike = {
   method?: string;

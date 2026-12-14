@@ -1,6 +1,6 @@
-import { getConfig, getSetupState } from "../core/config";
-import { OrbitStore } from "../core/store";
-import { createApp } from "./app";
+import { getConfig, getSetupState } from "../core/config.js";
+import { OrbitStore } from "../core/store.js";
+import { createApp } from "./app.js";
 
 async function main() {
   const config = getConfig();

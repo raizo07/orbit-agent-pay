@@ -1,4 +1,4 @@
-import type { AssetInfo, NetworkId, NetworkName } from "./types";
+import type { AssetInfo, NetworkId, NetworkName } from "./types.js";
 
 /**
  * Dollar assets Orbit knows how to price and label. Limits are always keyed by

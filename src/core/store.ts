@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
-import type { AppConfig } from "./config";
-import { defaultAssetLimits, hostOfUrl, makeDefaultPolicy, spentTodayByAsset } from "./policy";
-import type { Merchant, PaymentRecord, Policy } from "./types";
+import type { AppConfig } from "./config.js";
+import { defaultAssetLimits, hostOfUrl, makeDefaultPolicy, spentTodayByAsset } from "./policy.js";
+import type { Merchant, PaymentRecord, Policy } from "./types.js";
 
 type StoreData = {
   version: 1;

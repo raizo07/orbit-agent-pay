@@ -1,5 +1,5 @@
-import { assetFromContract, findAsset, findAssetByCode } from "./assets";
-import { compareAtomic, formatFixed, subtractAtomic, utcDayKey } from "./units";
+import { assetFromContract, findAsset, findAssetByCode } from "./assets.js";
+import { compareAtomic, formatFixed, subtractAtomic, utcDayKey } from "./units.js";
 import type {
   AssetLimit,
   Merchant,
@@ -9,7 +9,7 @@ import type {
   Policy,
   PolicyCheck,
   PolicyDecision,
-} from "./types";
+} from "./types.js";
 
 export type ExpectedTerms = {
   rail: PaymentChallenge["rail"];
