@@ -90,7 +90,7 @@ How it is wired:
 - The canonical URL is resolved from `VERCEL_PROJECT_PRODUCTION_URL` (production) or `VERCEL_URL` (other envs) when `ORBIT_PUBLIC_URL` is unset. Do not set `ORBIT_PUBLIC_URL` to localhost in Vercel.
 - The Vercel build prints TypeScript diagnostics for the function (the builder resolves some Node types differently from `pnpm typecheck`), but the deploy completes. Local `pnpm typecheck` is authoritative.
 - Function runtime is Vercel's current Node (nodejs26.x at the time of writing); max duration is 60s.
-- Git repo is public at <https://github.com/raizo07/orbit-agent-pay>. The current deployment was made with `vercel deploy --prod --yes`; GitHub auto-deploys are not connected. Connecting the repo in Vercel's Git settings would make pushes deploy automatically.
+- Git repo is public at <https://github.com/raizo07/orbit-agent-pay>. The repo is connected to the Vercel project's Git integration (production branch `main`), so pushing to `main` triggers production deployments automatically. Other branches/PRs create preview deployments, which do not have the production app secrets and should be treated as UI-only unless env vars are added deliberately.
 
 Useful local commands (this environment needs the project-local Vercel config because the home config is read-only):
 

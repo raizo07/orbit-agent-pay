@@ -173,7 +173,7 @@ vercel env set --file ./production.env --environment production --force
 vercel deploy --prod --yes
 ```
 
-Required production variables (the funded testnet values, not placeholders): `AGENT_SECRET`, `SELLER_SECRET`, `PAY_TO`, `MPP_SECRET_KEY`, `STELLAR_NETWORK`, `STELLAR_RPC_URL`, `STELLAR_HORIZON_URL`, `X402_FACILITATOR_URL`, and optionally `ORBIT_STORE=blob`, `ORBIT_BLOB_PATH=orbit/state.json`. `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` come from the Blob store connection. The live deployment in this repo was made with the CLI on 2026-12-14; to make future pushes deploy automatically, connect the GitHub repository in the Vercel project's Git settings.
+Required production variables (the funded testnet values, not placeholders): `AGENT_SECRET`, `SELLER_SECRET`, `PAY_TO`, `MPP_SECRET_KEY`, `STELLAR_NETWORK`, `STELLAR_RPC_URL`, `STELLAR_HORIZON_URL`, `X402_FACILITATOR_URL`, and optionally `ORBIT_STORE=blob`, `ORBIT_BLOB_PATH=orbit/state.json`. `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` come from the Blob store connection. The repository is connected to the Vercel project's Git integration on production branch `main`: pushes to `main` trigger production deployments automatically, and other branches or pull requests create preview deployments.
 
 > The Vercel CLI emits some TypeScript diagnostics while building the function (its function compiler resolves a few Node-only packages differently from the local `tsc` setup), but the deployment completes and the function runs. Local `pnpm typecheck` is the authoritative type check. The function runs on Vercel's current Node runtime (nodejs26.x at the time of writing).
 
