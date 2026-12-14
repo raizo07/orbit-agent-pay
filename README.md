@@ -8,6 +8,8 @@ Orbit is one unified checkout for the two agent payment rails Stellar shipped in
 
 Built for **Stellar Hacks: Full Orbit 2026**.
 
+**Live:** [https://orbit-agent-pay.vercel.app](https://orbit-agent-pay.vercel.app) · **Code:** [https://github.com/raizo07/orbit-agent-pay](https://github.com/raizo07/orbit-agent-pay)
+
 **Track fit:** *Checkout for the CLI* (the `orbit pay` / Stellar CLI plugin) with the budget and merchant limits from *Agent wallet with real limits* layered in at signing time. The limits are enforced by the Orbit signer, not by an on-chain smart account.
 
 ![Orbit landing page](docs/screenshots/landing.png)
@@ -43,6 +45,19 @@ or open the links.
 
 > On x402 settlements the transaction source is the facilitator's account (it sponsors the fee); the agent's signed authorization authorizes the USDC transfer, and the x402 receipt reports the agent as the payer. MPP charge transactions are built and signed by the paying wallet and broadcast by the seller. That is why a Stellar Expert view of an x402 tx and an MPP tx shows different source accounts.
 
+### Live Vercel deployment
+
+The app at [orbit-agent-pay.vercel.app](https://orbit-agent-pay.vercel.app) runs the same Express core as a Vercel Function, serves the SPA from `dist/web`, and persists policy/activity in a private Vercel Blob. That deployment started with a fresh store and accrued its own real testnet records, including:
+
+| Deployed console agent call | Rail | Amount | Evidence |
+| --- | --- | --- | --- |
+| DEX Pulse, triggered through the API | x402 | 0.02 USDC | [`7975ca13…2d90`](https://stellar.expert/explorer/testnet/tx/7975ca13a6becca85a7c576f61ff3a4fcd0bde5211ddfaa0c3b9a0af88792d90) · ledger 6247401 |
+| Route Quote | MPP charge | 0.01 USDC | [`9f5f1aa5…ccbd`](https://stellar.expert/explorer/testnet/tx/9f5f1aa5e408e6b4eae3c763be91a3bf42964ee0dc9a98d6d665f70ebaacccbd) · ledger 6247498 |
+| DEX Pulse, paid from the live Playground | x402 | 0.02 USDC | [`963a31fc…a196`](https://stellar.expert/explorer/testnet/tx/963a31fc2395e86e6547372692b0dcc7a95e600e5a2142bf488dc02e544ba196) · ledger 6247507 |
+| Treasury Brief at the default 0.05 cap | x402 | 0.10 USDC | **Blocked** in the live app — no signature, no transaction. |
+
+The deployed console agent shares the same funded testnet wallet as the local console agent. The activity and policy shown in the live app live in Vercel Blob, not in this repository.
+
 The testnet accounts used in those runs:
 
 - Console agent: `GBDCBVIOU4UT7LFHVBJO3GT7QWVDDXNQDEZSSLKYXJNKP7WBBUHGNDHP`
@@ -57,7 +72,8 @@ No secret keys are committed. `.env.local`, `.orbit/` and `data/` are gitignored
 - **MPP settlement works.** A real MPP charge was built, signed by the CLI/client and broadcast by the selling server; the response carried a `Payment-Receipt` header with a transaction hash.
 - **The firewall is not cosmetic.** Treasury Brief costs 0.10 USDC and is refused by default because the per-call cap is 0.05 USDC. Every check and the reason for refusal are stored in Activity. Raising the cap on the Policy page and retrying lets it through.
 - **The CLI is a real checkout.** `orbit pay` auto-detects x402 or MPP, checks the local policy first, then signs. The built binary is also exposed as `stellar-orbit` for `stellar orbit …`.
-- **The dashboard is live, not seeded mocks.** Settled calls, budget usage, balances, fee data and policy checks are read from the local store and Stellar Horizon.
+- **The dashboard is live, not seeded mocks.** Settled calls, budget usage, balances, fee data and policy checks are read from the store and Stellar Horizon. Locally that store is a JSON file; on Vercel it is a private Blob.
+- **The live deployment really runs.** The hosted app has settled its own x402 and MPP payments (including one triggered from the browser Playground) and refused the premium endpoint at the default cap.
 
 ---
 
@@ -68,7 +84,7 @@ No secret keys are committed. `.env.local`, `.orbit/` and `data/` are gitignored
 - Node.js 20+ (tested on 20.18.1; Node 22/24 should work)
 - pnpm 9+ (Corepack is fine)
 - Internet access to Stellar testnet: Horizon, Soroban RPC, Friendbot, the x402 facilitator and the testnet DEX
-- No database, no Docker, no API key is required for the default testnet path
+- No database, no Docker, no API key is required for the local testnet path. The Vercel deployment adds a private Vercel Blob for state.
 
 ### One command to start the demo
 
@@ -122,9 +138,44 @@ The script is safe to run again: existing keys are reused unless you pass `--for
 | `X402_FACILITATOR_API_KEY` | Optional bearer auth for a facilitator | unset |
 | `ORBIT_DATA_DIR` | Console store directory | `./data` |
 | `ORBIT_DIR` | CLI policy/ledger directory | `./.orbit` |
+| `ORBIT_STORE` | Force store backend: `file`, `blob` or `memory` | auto (file locally, Blob on Vercel) |
+| `ORBIT_BLOB_PATH` | Blob pathname when using Blob storage | `orbit/state.json` |
+| `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` | Supplied by a connected Vercel Blob store | injected on Vercel |
 | `ORBIT_SECRET` | Optional CLI-only signing key override | unset |
 
 Never reuse the generated keys on mainnet. This is an unaudited hackathon build.
+
+### Deploying to Vercel
+
+The repository is wired for Vercel Functions:
+
+- `vercel.json`: builds `dist/web`, serves it as the output directory, routes `/api/:path*` into the single `api/index.ts` function (restoring the original path in the handler), and falls back SPA routes to `/index.html`.
+- `api/index.ts`: boots the same `createApp()` used by `pnpm start`.
+- `src/core/store.ts`: automatically uses private Vercel Blob storage when `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` is present. Writes use Blob ETags for optimistic concurrency. If no Blob is connected it falls back to an ephemeral in-memory store on Vercel rather than touching the read-only filesystem.
+
+A reproducible deployment from a clone:
+
+```bash
+# 1. Create/link the Vercel project (or import the GitHub repo in the dashboard)
+vercel link --yes --project orbit-agent-pay
+
+# 2. Create a private Blob store for console state and connect it.
+#    --add-rw-token also supplies BLOB_READ_WRITE_TOKEN alongside OIDC.
+vercel storage create orbit-state --type blob --access private --region iad1
+vercel storage connect orbit-state --add-rw-token --yes
+
+# 3. Set the app environment for Production. See .env.example for the names.
+#    Do not set ORBIT_PUBLIC_URL for the default Vercel domain; the app resolves
+#    VERCEL_PROJECT_PRODUCTION_URL / VERCEL_URL itself.
+vercel env set --file ./production.env --environment production --force
+
+# 4. Deploy.
+vercel deploy --prod --yes
+```
+
+Required production variables (the funded testnet values, not placeholders): `AGENT_SECRET`, `SELLER_SECRET`, `PAY_TO`, `MPP_SECRET_KEY`, `STELLAR_NETWORK`, `STELLAR_RPC_URL`, `STELLAR_HORIZON_URL`, `X402_FACILITATOR_URL`, and optionally `ORBIT_STORE=blob`, `ORBIT_BLOB_PATH=orbit/state.json`. `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` come from the Blob store connection. The live deployment in this repo was made with the CLI on 2026-12-14; to make future pushes deploy automatically, connect the GitHub repository in the Vercel project's Git settings.
+
+> The Vercel CLI emits some TypeScript diagnostics while building the function (its function compiler resolves a few Node-only packages differently from the local `tsc` setup), but the deployment completes and the function runs. Local `pnpm typecheck` is the authoritative type check. The function runs on Vercel's current Node runtime (nodejs26.x at the time of writing).
 
 ### Reset the demo
 
@@ -271,15 +322,18 @@ The console adds one more guardrail for the demo: it can only pay endpoints in i
 | --- | --- |
 | `src/core/payments.ts` | Rail detection, preflight, unified `payWithPolicy`, x402 and MPP clients, receipts. |
 | `src/core/policy.ts` | Pure policy evaluator, allowlist matching, daily spend accumulation, default policy. |
-| `src/core/store.ts` | Small durable JSON store with serialized atomic writes. |
+| `src/core/store.ts` | Durable state: local JSON file, private Vercel Blob with ETag-guarded writes, or ephemeral memory fallback. |
 | `src/core/units.ts` | Exact 7-decimal integer helpers; no floating point for money. |
 | `src/core/assets.ts` | Testnet/mainnet USDC/EURC registry; policy limits are keyed by contract id. |
 | `src/server/app.ts` | Express API, x402 middleware registration, MPP charge handler, console state/actions. |
 | `src/server/endpoints.ts` | Catalog and real Horizon-derived endpoint payloads (DEX Pulse, Route Quote, Treasury Brief). |
 | `src/cli/index.ts` | `orbit` CLI and `stellar-orbit` plugin entry, local policy/ledger, file lock. |
 | `src/scripts/setup-testnet.ts` | One-command testnet bootstrap. |
+| `api/index.ts` | Vercel Function entry that boots the same Express app. |
+| `vercel.json` | Vercel build, function, and rewrite configuration. |
 | `src/web/` | React landing + console UI. |
 | `src/core/__tests__/` | Vitest unit tests for the policy engine and amount helpers. |
+| `docs/screenshots/` | Captures from the live Vercel deployment. |
 
 ### Why the SDK version is pinned
 
@@ -294,7 +348,8 @@ If you bump the root SDK to 17, MPP settlement will fail with errors like `prepa
 - **Host + payee matching.** An allowlisted hostname alone is not enough; the receiving address must match too.
 - **No floating point.** Amounts are 7-decimal atomic integers from input to signature.
 - **Per-wallet ledgers.** The console agent and CLI wallet have separate balances and ledgers, as they would in real deployment.
-- **Console has no login.** It is a testnet demo. Do not expose it as-is with mainnet keys. Admin `/api/*` routes can change policy and spend the console agent's testnet float.
+- **Console has no login.** It is a public testnet demo. Do not expose it as-is with mainnet keys. Admin `/api/*` routes can change policy and spend the console agent's testnet float; the live URL is intentionally open so judges can exercise the Playground.
+- **Blob-backed state, signer-enforced budgets.** On Vercel, state lives in a private Blob store. Optimistic ETag checks prevent lost records, but the daily-budget check is still made by the signing process before payment. Two concurrent `/api/agent/pay` calls handled by different function instances could both read the same "spent today" and pass the check. For real money, move the budget reservation into a transactional store/lock and enforce it on-chain.
 
 ### What is deliberately *not* claimed
 
@@ -303,8 +358,8 @@ We want judges to be able to separate what is done from what is not:
 - **Not a Soroban smart account.** Limits are enforced by the Orbit signer (the hosted agent process or the local CLI), not by an on-chain account policy. The CLI wallet's key is local, and the console agent's key is server-side and never sent to the browser. A true on-chain smart-account policy remains future work.
 - **Not audited.** This is hackathon software on testnet.
 - **USDC is the only asset funded in the demo.** The registry and policy schema support any SEP-41 token by contract id, but the testnet bootstrap funds USDC. EURC is listed in the registry for completeness, not because the screenshots show a EURC payment.
-- **MPP replay protection is in memory.** The MPP seller uses `Store.memory()` (required for a single-process demo). For a multi-process deployment, back it with a shared atomic store (e.g. Redis/Postgres).
-- **The console store is single-process JSON.** Fine for a demo. The store serializes writes and renames atomically, but it is not a database.
+- **MPP replay protection is per instance.** The MPP seller uses `Store.memory()`. On Vercel each function instance has its own copy and it resets on cold start; for a multi-process production deployment, back it with a shared atomic store (e.g. Redis/Postgres).
+- **The console store is not a database.** Locally it is a single JSON file with serialized writes and atomic rename; on Vercel it is a private Blob with ETag-guarded read-modify-write. The in-process payment mutex is not distributed across serverless instances.
 - **The console policy and CLI policy are separate files.** Editing one does not edit the other. The README and UI call this out.
 
 ---
@@ -317,7 +372,7 @@ pnpm typecheck     # strict TypeScript incl. noUnusedLocals / noUnusedParameters
 pnpm build         # Vite web build + tsup CLI build
 ```
 
-The Playground, blocked flow, dry-run flow, Activity expand, Policy save/restore, landing page and mobile layouts were exercised end to end with headless Chrome during development. No browser test suite is included in the repo; the unit tests and the real testnet evidence above are the reproducible checks.
+The Playground, blocked flow, dry-run flow, Activity expand, Policy save/restore, landing page and mobile layouts were exercised end to end with headless Chrome during development. The same browser run was repeated against the live Vercel deployment (including a real x402 purchase, a blocked premium call, policy persistence and a 390px mobile viewport) with no console errors or horizontal overflow. No browser test suite is committed; the unit tests and the real testnet evidence above are the reproducible checks.
 
 ---
 
@@ -384,6 +439,12 @@ The console-side write routes are intentionally unauthenticated for the testnet 
 **`stellar orbit` says “unrecognized subcommand”.** `stellar-orbit` is not on `PATH`. See the plugin install section, including the no-global-linking symlink option.
 
 **Global `pnpm link` fails with EPERM.** Use the symlink instructions instead of asking for elevated permissions.
+
+**Vercel shows “Setup required” or an ephemeral empty ledger.** The function is not seeing a Blob store. Connect `orbit-state` to the project in production and make sure `ORBIT_STORE=blob` (or the Blob env vars) are set. Without them, `OrbitStore` intentionally falls back to in-memory state on Vercel instead of writing to a read-only filesystem.
+
+**Vercel function logs `ERR_MODULE_NOT_FOUND` for `/var/task/src/...`.** Backend/core relative imports must keep explicit `.js` extensions because the Vercel Node builder emits ESM files without bundling. Do not remove those extensions.
+
+**A Blob update fails with “Precondition failed: ETag mismatch”.** `get()` exposes the Blob ETag as a weak value (`W/"..."`); `put({ ifMatch })` needs the strong form. `OrbitStore.readBlob()` strips the weak prefix before a conditional write. Keep that behavior.
 
 ---
 
