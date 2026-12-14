@@ -201,7 +201,10 @@ export class OrbitStore {
     if (!result) return null;
     if (result.statusCode !== 200 || !result.stream) throw new Error("Could not read the Orbit state blob.");
     const text = await new Response(result.stream).text();
-    return { data: JSON.parse(text) as StoreData, etag: result.blob.etag };
+    // `get()` returns a weak ETag (`W/"..."`) while the conditional write API
+    // expects the strong form returned by `head()`/`put()`. Strip the weak
+    // prefix so Blob's optimistic-concurrency check matches the actual blob.
+    return { data: JSON.parse(text) as StoreData, etag: result.blob.etag.replace(/^W\//, "") };
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
