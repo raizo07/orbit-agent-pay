@@ -1,0 +1,13 @@
+# Local secrets and generated state must never be uploaded to Vercel.
+.env
+.env.local
+.env.*.local
+.orbit/
+data/
+dist/
+docs/
+node_modules/
+.git/
+*.log
+coverage/
+*.tsbuildinfo

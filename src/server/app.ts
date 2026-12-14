@@ -153,6 +153,19 @@ export async function createApp(config: AppConfig, store: OrbitStore): Promise<e
     next();
   });
 
+  // On Vercel the store lives in Blob storage and every warm function can be
+  // serving a different snapshot. Pull the latest committed state before any
+  // console/admin route. Seller endpoints do not touch the store.
+  app.use(async (req, _res, next) => {
+    if (!req.path.startsWith("/api") || req.path.startsWith("/api/paid/") || req.path === "/api/health") return next();
+    try {
+      await store.refresh();
+      next();
+    } catch (error) {
+      next(error);
+    }
+  });
+
   const setup = getSetupState(config);
   const ready = setup.hasAgentKey && setup.hasSeller;
   const usdc = findAssetByCode(config.network, "USDC");

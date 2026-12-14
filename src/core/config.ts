@@ -44,14 +44,19 @@ export function getConfig(): AppConfig {
   const network: NetworkName = process.env.STELLAR_NETWORK === "pubnet" ? "pubnet" : "testnet";
   const networkId = NETWORK_IDS[network];
   const networkPassphrase = network === "pubnet" ? Networks.PUBLIC : Networks.TESTNET;
-  const publicUrl = (process.env.ORBIT_PUBLIC_URL || `http://localhost:${process.env.PORT || "8787"}`).replace(/\/$/, "");
+  const port = Number(process.env.PORT || "8787");
+  const vercelHost =
+    process.env.VERCEL_ENV === "production"
+      ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
+      : process.env.VERCEL_URL;
+  const publicUrl = (process.env.ORBIT_PUBLIC_URL || (vercelHost ? withHttps(vercelHost) : `http://localhost:${port}`)).replace(/\/$/, "");
   const agentSecret = clean(process.env.AGENT_SECRET);
   const cliAgentSecret = clean(process.env.CLI_AGENT_SECRET);
   const sellerSecret = clean(process.env.SELLER_SECRET);
   const agentKeypair = safeKeypair(agentSecret);
   const sellerKeypair = safeKeypair(sellerSecret);
   return {
-    port: Number(process.env.PORT || "8787"),
+    port,
     network,
     networkId,
     networkPassphrase,
@@ -103,6 +108,10 @@ export function getSetupState(config = getConfig()): SetupState {
     rpcUrl: config.rpcUrl,
     publicUrl: config.publicUrl,
   };
+}
+
+function withHttps(value: string): string {
+  return value.startsWith("http://") || value.startsWith("https://") ? value : `https://${value}`;
 }
 
 function clean(value: string | undefined): string | undefined {
