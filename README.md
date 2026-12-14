@@ -41,6 +41,8 @@ or open the links.
 | CLI wallet → Route Quote (`orbit pay`) | MPP charge | 0.01 USDC | [`7d57a9d9…b543`](https://stellar.expert/explorer/testnet/tx/7d57a9d93c104f0a023a9ad9dd592269191664530fc867893f98ebed9f11b543) · ledger 6245543 |
 | Console agent → Treasury Brief (default policy) | x402 | 0.10 USDC | **Blocked** — `0.10 USDC exceeds the 0.05 USDC per-payment cap`. No signature, no ledger entry, no transaction. |
 
+> On x402 settlements the transaction source is the facilitator's account (it sponsors the fee); the agent's signed authorization authorizes the USDC transfer, and the x402 receipt reports the agent as the payer. MPP charge transactions are built and signed by the paying wallet and broadcast by the seller. That is why a Stellar Expert view of an x402 tx and an MPP tx shows different source accounts.
+
 The testnet accounts used in those runs:
 
 - Console agent: `GBDCBVIOU4UT7LFHVBJO3GT7QWVDDXNQDEZSSLKYXJNKP7WBBUHGNDHP`
